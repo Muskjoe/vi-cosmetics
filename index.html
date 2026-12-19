@@ -2,7 +2,7 @@
 <html lang="my">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>VI Cosmetics - အလှကုန်ပစ္စည်းဆိုင်</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="style.css" />
@@ -10,114 +10,64 @@
 <body class="bg-pink-50/40 text-gray-800 min-h-screen flex flex-col">
 
   <!-- Header -->
-  <header class="bg-white/95 backdrop-blur border-b border-pink-100 sticky top-0 z-30 shadow-sm">
-    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-      <!-- Secret Admin Trigger (Tap 3 times on logo/title) -->
-      <div id="secretLogoTrigger" class="flex items-center gap-2.5 cursor-pointer select-none tap-area">
-        <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-pink-600 to-rose-400 text-white flex items-center justify-center font-extrabold text-lg shadow-sm">
+  <header class="bg-white border-b border-pink-100 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-6xl mx-auto px-3 py-2 flex items-center justify-between gap-2">
+      <div id="secretLogoTrigger" class="flex items-center gap-2 cursor-pointer select-none tap-area">
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-pink-600 to-rose-400 text-white flex items-center justify-center font-extrabold text-sm shadow">
           VI
         </div>
         <div>
-          <h1 class="text-xl sm:text-2xl font-extrabold bg-gradient-to-r from-pink-600 to-rose-500 bg-clip-text text-transparent">
+          <h1 class="text-base sm:text-xl font-extrabold bg-gradient-to-r from-pink-600 to-rose-500 bg-clip-text text-transparent leading-tight">
             VI Cosmetics
           </h1>
-          <p class="text-[11px] text-gray-500">သင့်အလှအပအတွက် စိတ်ချယုံကြည်ရသော အလှကုန်ဆိုင်</p>
+          <p class="text-[10px] text-gray-500 hidden sm:block">သင့်အလှအပအတွက် စိတ်ချယုံကြည်ရသော အလှကုန်ဆိုင်</p>
         </div>
       </div>
 
-      <div class="flex items-center gap-2">
-        <!-- Admin Status Controls -->
-        <div id="adminControls" class="hidden flex items-center gap-1.5">
-          <button type="button" id="openSettingsBtn" class="px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold transition">
-            ⚙️ ဆိုင်ဆက်တင်
+      <div class="flex items-center gap-1.5">
+        <div id="adminControls" class="hidden flex items-center gap-1">
+          <button type="button" id="openSettingsBtn" class="px-2.5 py-1 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 text-[11px] font-semibold">
+            ⚙️ ဆက်တင်
           </button>
-          <button type="button" id="logoutAdminBtn" class="px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-semibold transition">
-            ထွက်ရန်
+          <button type="button" id="logoutAdminBtn" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-[11px] font-semibold">
+            ထွက်
           </button>
         </div>
 
-        <!-- Cart Button -->
-        <button type="button" id="openCartBtn" class="relative px-3.5 py-2 rounded-xl bg-pink-600 hover:bg-pink-700 text-white text-sm font-semibold shadow-sm transition flex items-center gap-1.5">
-          <span>🛍️ မှာယူရန်</span>
-          <span id="cartCountBadge" class="px-1.5 py-0.5 text-xs bg-white text-pink-600 rounded-full font-bold">0</span>
+        <button type="button" id="openCartBtn" class="relative px-3 py-1.5 rounded-xl bg-pink-600 hover:bg-pink-700 text-white text-xs font-semibold shadow flex items-center gap-1">
+          <span>🛍️ မှာရန်</span>
+          <span id="cartCountBadge" class="px-1.5 py-0.5 text-[10px] bg-white text-pink-600 rounded-full font-bold">0</span>
         </button>
       </div>
     </div>
+
+    <!-- Quick Contact Strip -->
+    <div class="bg-pink-50 border-t border-pink-100">
+      <div id="topContactButtons" class="max-w-6xl mx-auto px-3 py-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+    </div>
   </header>
 
-  <main class="max-w-6xl mx-auto w-full px-4 py-5 flex-1 space-y-6">
+  <main class="max-w-6xl mx-auto w-full px-3 py-3 flex-1 space-y-3 relative z-10">
 
-    <!-- Auto Rotating Promo Slider -->
-    <section class="relative rounded-2xl overflow-hidden shadow-md bg-gradient-to-r from-pink-600 via-rose-500 to-pink-500 text-white">
-      <div id="sliderContainer" class="relative h-44 sm:h-60 w-full"></div>
-      <button type="button" id="prevSlideBtn" class="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/30 hover:bg-black/50 text-white flex items-center justify-center text-sm">❮</button>
-      <button type="button" id="nextSlideBtn" class="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/30 hover:bg-black/50 text-white flex items-center justify-center text-sm">❯</button>
-      <div id="sliderDots" class="absolute bottom-2.5 left-1/2 -translate-x-1/2 flex gap-1.5"></div>
-    </section>
-
-    <!-- Admin Panel: Add / Edit Product -->
-    <section id="adminProductFormSection" class="hidden bg-white rounded-2xl p-5 border border-pink-200 shadow-sm">
-      <div class="flex items-center justify-between mb-4">
-        <h2 id="formHeading" class="text-lg font-bold text-pink-700">➕ ပစ္စည်းအသစ် ထည့်သွင်းရန်</h2>
-        <span class="text-xs px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 font-semibold">Admin Mode ပွင့်နေသည်</span>
-      </div>
-      <form id="productForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-        <input type="hidden" id="editProductId" />
-        <div>
-          <label class="block text-xs font-semibold text-gray-600 mb-1">ပစ္စည်းနာမည် *</label>
-          <input type="text" id="pName" required placeholder="ဥပမာ - Vitamin C Serum" class="w-full px-3 py-2 rounded-xl border border-gray-200 focus:outline-none focus:border-pink-500 text-sm" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-gray-600 mb-1">ဈေးနှုန်း (ကျပ်) *</label>
-          <input type="number" id="pPrice" required min="0" placeholder="ဥပမာ - 25000" class="w-full px-3 py-2 rounded-xl border border-gray-200 focus:outline-none focus:border-pink-500 text-sm" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-gray-600 mb-1">အမျိုးအစား</label>
-          <select id="pCategory" class="w-full px-3 py-2 rounded-xl border border-gray-200 focus:outline-none focus:border-pink-500 text-sm bg-white">
-            <option value="Skincare">Skincare (အသားအရေထိန်း)</option>
-            <option value="Makeup">Makeup (မိတ်ကပ်)</option>
-            <option value="Haircare">Haircare (ဆံကေသာ)</option>
-            <option value="Bodycare">Bodycare (ကိုယ်ခန္ဓာ)</option>
-            <option value="Other">အခြား</option>
-          </select>
-        </div>
-        <div class="sm:col-span-2">
-          <label class="block text-xs font-semibold text-gray-600 mb-1">ပုံလင့်ခ် (Image URL)</label>
-          <input type="url" id="pImage" placeholder="https://example.com/image.jpg (မထည့်လည်းရပါသည်)" class="w-full px-3 py-2 rounded-xl border border-gray-200 focus:outline-none focus:border-pink-500 text-sm" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-gray-600 mb-1">ပစ္စည်းအခြေအနေ</label>
-          <select id="pStock" class="w-full px-3 py-2 rounded-xl border border-gray-200 focus:outline-none focus:border-pink-500 text-sm bg-white">
-            <option value="in_stock">Instock (ပစ္စည်းရှိ)</option>
-            <option value="out_of_stock">Out of Stock (ပစ္စည်းကုန်)</option>
-          </select>
-        </div>
-        <div class="sm:col-span-2 lg:col-span-3">
-          <label class="block text-xs font-semibold text-gray-600 mb-1">အသုံးဝင်ပုံ / အသေးစိတ်ဖော်ပြချက်</label>
-          <textarea id="pDesc" rows="2" placeholder="အသားအရေ ကြည်လင်စေပြီး အစိုဓာတ်ထိန်းပေးပါသည်..." class="w-full px-3 py-2 rounded-xl border border-gray-200 focus:outline-none focus:border-pink-500 text-sm"></textarea>
-        </div>
-        <div class="sm:col-span-2 lg:col-span-3 flex gap-2">
-          <button type="submit" id="saveProductBtn" class="px-5 py-2.5 rounded-xl bg-pink-600 hover:bg-pink-700 text-white text-sm font-semibold transition">
-            သိမ်းဆည်းမည်
-          </button>
-          <button type="button" id="cancelEditBtn" class="hidden px-4 py-2.5 rounded-xl bg-gray-200 hover:bg-gray-300 text-gray-700 text-sm font-semibold transition">
-            မလုပ်တော့ပါ
-          </button>
-        </div>
-      </form>
+    <!-- Compact Auto Rotating Promo Slider -->
+    <section class="relative rounded-xl overflow-hidden shadow bg-gradient-to-r from-pink-600 via-rose-500 to-pink-500 text-white">
+      <div id="sliderContainer" class="relative h-28 sm:h-40 w-full"></div>
+      <button type="button" id="prevSlideBtn" class="z-10 absolute left-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-black/40 text-white flex items-center justify-center text-xs">❮</button>
+      <button type="button" id="nextSlideBtn" class="z-10 absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-black/40 text-white flex items-center justify-center text-xs">❯</button>
+      <div id="sliderDots" class="z-10 absolute bottom-1.5 left-1/2 -translate-x-1/2 flex gap-1"></div>
     </section>
 
     <!-- Search, Filter & Sort Bar -->
-    <section class="bg-white p-3.5 rounded-2xl border border-pink-100 shadow-sm space-y-3">
-      <div class="flex flex-col sm:flex-row gap-2.5">
-        <input type="text" id="searchInput" placeholder="🔍 ပစ္စည်းနာမည် ရှာဖွေရန်..." class="flex-1 px-3.5 py-2 rounded-xl border border-gray-200 focus:outline-none focus:border-pink-500 text-sm" />
-        <select id="sortSelect" class="px-3.5 py-2 rounded-xl border border-gray-200 focus:outline-none focus:border-pink-500 text-sm bg-white">
-          <option value="newest">အသစ်ဆုံး အရင်ပြရန်</option>
-          <option value="price_asc">ဈေးနှုန်း (နည်း ➔ များ)</option>
-          <option value="price_desc">ဈေးနှုန်း (များ ➔ နည်း)</option>
+    <section class="bg-white p-2.5 rounded-xl border border-pink-100 shadow-sm space-y-2">
+      <div class="flex gap-2">
+        <input type="text" id="searchInput" placeholder="🔍 ပစ္စည်းရှာရန်..." class="flex-1 min-w-0 px-3 py-1.5 rounded-lg border border-gray-200 focus:outline-none focus:border-pink-500 text-xs" />
+        <select id="sortSelect" class="px-2 py-1.5 rounded-lg border border-gray-200 focus:outline-none focus:border-pink-500 text-xs bg-white shrink-0">
+          <option value="newest">အသစ်ဆုံး</option>
+          <option value="price_asc">ဈေးနည်း➔များ</option>
+          <option value="price_desc">ဈေးများ➔နည်း</option>
         </select>
       </div>
-      <div id="categoryTabs" class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+      <div id="categoryTabs" class="flex gap-1.5 overflow-x-auto no-scrollbar">
         <button type="button" data-cat="ALL" class="cat-btn active-cat">အားလုံး</button>
         <button type="button" data-cat="Skincare" class="cat-btn default-cat">Skincare</button>
         <button type="button" data-cat="Makeup" class="cat-btn default-cat">Makeup</button>
@@ -127,126 +77,195 @@
       </div>
     </section>
 
-    <!-- Product Grid -->
+    <!-- Compact Product Grid -->
     <section>
-      <div id="loadingState" class="text-center py-12 text-gray-400 text-sm">ပစ္စည်းစာရင်းများ ရယူနေပါသည်...</div>
-      <div id="productGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      <div id="loadingState" class="text-center py-8 text-gray-400 text-xs">ပစ္စည်းစာရင်းများ ရယူနေပါသည်...</div>
+      <div id="productGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3"></div>
     </section>
 
   </main>
 
+  <!-- Floating Buttons -->
+  <div class="fixed bottom-4 right-3 z-40 flex flex-col items-end gap-2 pointer-events-none">
+    <button type="button" id="floatingAddBtn" class="pointer-events-auto hidden px-3.5 py-2.5 rounded-full bg-pink-600 hover:bg-pink-700 text-white text-xs font-bold shadow-lg flex items-center gap-1">
+      <span>➕ ပစ္စည်းတင်</span>
+    </button>
+    <button type="button" id="scrollTopBtn" class="pointer-events-auto hidden w-9 h-9 rounded-full bg-gray-800 hover:bg-gray-900 text-white text-sm font-bold shadow-md flex items-center justify-center" title="အပေါ်ပြန်တက်ရန်">
+      ↑
+    </button>
+  </div>
+
   <!-- Contact Footer -->
-  <footer class="bg-white border-t border-pink-100 mt-10">
-    <div class="max-w-6xl mx-auto px-4 py-6">
-      <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+  <footer class="bg-white border-t border-pink-100 mt-6 relative z-10">
+    <div class="max-w-6xl mx-auto px-3 py-4">
+      <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
         <div>
-          <h3 class="font-bold text-pink-600 text-base">VI Cosmetics ဆက်သွယ်ရန်</h3>
-          <p class="text-xs text-gray-500 mt-0.5">မှာယူလိုပါက အောက်ပါ ဖုန်းနံပါတ်များနှင့် Viber / Telegram တို့မှ တိုက်ရိုက်ဆက်သွယ်နိုင်ပါသည်။</p>
+          <h3 class="font-bold text-pink-600 text-sm">VI Cosmetics ဆက်သွယ်ရန်</h3>
+          <p class="text-[11px] text-gray-500">ဖုန်း၊ Viber / Telegram တို့မှ တိုက်ရိုက်မှာယူနိုင်ပါသည်။</p>
         </div>
-        <div id="contactButtons" class="flex flex-wrap gap-2"></div>
+        <div id="contactButtons" class="flex flex-wrap gap-1.5"></div>
       </div>
-      <div class="text-[11px] text-gray-400 mt-4 pt-3 border-t border-gray-100 flex justify-between">
+      <div class="text-[10px] text-gray-400 mt-3 pt-2 border-t border-gray-100 flex justify-between">
         <span id="secretFooterTrigger" class="cursor-pointer select-none tap-area">© VI Cosmetics. All rights reserved.</span>
         <span id="connectionStatus">Ready</span>
       </div>
     </div>
   </footer>
 
-  <!-- Secret Admin Login Modal -->
-  <div id="adminLoginModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
-      <div class="flex justify-between items-center">
-        <h3 class="font-bold text-gray-800">🔐 Admin ဝင်ရောက်ရန်</h3>
-        <button type="button" id="closeLoginBtn" class="text-gray-400 hover:text-gray-600 text-lg px-2">✕</button>
+  <!-- Admin Add/Edit Product Modal -->
+  <div id="productFormModal" class="modal-backdrop hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-3">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 border-b bg-pink-50/50">
+        <h2 id="formHeading" class="text-sm font-bold text-pink-700">➕ ပစ္စည်းအသစ် ထည့်သွင်းရန်</h2>
+        <button type="button" id="closeProductFormBtn" class="text-gray-400 hover:text-gray-600 text-lg px-1">✕</button>
       </div>
-      <p class="text-xs text-gray-500">ဆိုင်ရှင် Password ရိုက်ထည့်ပါ (Default: 1234)</p>
-      <input type="password" id="adminPasswordInput" placeholder="Password ရိုက်ထည့်ပါ" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:border-pink-500 text-sm" />
-      <p id="loginErrorMsg" class="hidden text-xs text-red-500 font-medium">Password မှားယွင်းနေပါသည်!</p>
-      <button type="button" id="verifyLoginBtn" class="w-full py-2.5 rounded-xl bg-pink-600 hover:bg-pink-700 text-white text-sm font-semibold">
-        ဝင်ရောက်မည်
-      </button>
+      <form id="productForm" class="p-4 space-y-2.5 overflow-y-auto desc-scroll flex-1">
+        <input type="hidden" id="editProductId" />
+        <div>
+          <label class="block text-[11px] font-semibold text-gray-600 mb-0.5">ပစ္စည်းနာမည် *</label>
+          <input type="text" id="pName" required placeholder="ဥပမာ - Vitamin C Serum" class="w-full px-3 py-1.5 rounded-lg border border-gray-200 focus:outline-none focus:border-pink-500 text-xs" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-semibold text-gray-600 mb-0.5">ဈေးနှုန်း (ကျပ်) *</label>
+            <input type="number" id="pPrice" required min="0" placeholder="25000" class="w-full px-3 py-1.5 rounded-lg border border-gray-200 focus:outline-none focus:border-pink-500 text-xs" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-gray-600 mb-0.5">အမျိုးအစား</label>
+            <select id="pCategory" class="w-full px-2 py-1.5 rounded-lg border border-gray-200 focus:outline-none focus:border-pink-500 text-xs bg-white">
+              <option value="Skincare">Skincare</option>
+              <option value="Makeup">Makeup</option>
+              <option value="Haircare">Haircare</option>
+              <option value="Bodycare">Bodycare</option>
+              <option value="Other">အခြား</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-semibold text-gray-600 mb-0.5">ပစ္စည်းအခြေအနေ</label>
+            <select id="pStock" class="w-full px-2 py-1.5 rounded-lg border border-gray-200 focus:outline-none focus:border-pink-500 text-xs bg-white">
+              <option value="in_stock">Instock</option>
+              <option value="out_of_stock">Out of Stock</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-gray-600 mb-0.5">ပုံ Link (URL)</label>
+            <input type="url" id="pImage" placeholder="https://..." class="w-full px-2.5 py-1.5 rounded-lg border border-gray-200 focus:outline-none focus:border-pink-500 text-xs" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-gray-600 mb-0.5">အသုံးဝင်ပုံ / အသေးစိတ်</label>
+          <textarea id="pDesc" rows="3" placeholder="အသားအရေ ကြည်လင်စေပြီး..." class="w-full px-3 py-1.5 rounded-lg border border-gray-200 focus:outline-none focus:border-pink-500 text-xs"></textarea>
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button type="submit" id="saveProductBtn" class="flex-1 py-2 rounded-xl bg-pink-600 hover:bg-pink-700 text-white text-xs font-bold">သိမ်းဆည်းမည်</button>
+          <button type="button" id="cancelEditBtn" class="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold">ပိတ်မည်</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Product Detail Modal -->
+  <div id="detailModal" class="modal-backdrop hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-3">
+    <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-xl max-h-[88vh] flex flex-col">
+      <div class="relative h-44 bg-pink-50 shrink-0">
+        <img id="detailImg" src="" alt="" class="w-full h-full object-cover" />
+        <button type="button" id="closeDetailBtn" class="absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-black/50 text-white flex items-center justify-center text-xs">✕</button>
+      </div>
+      <div class="p-4 overflow-y-auto desc-scroll space-y-2.5 flex-1">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <span id="detailCat" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-pink-50 text-pink-700"></span>
+            <h3 id="detailName" class="text-base font-extrabold text-gray-800 mt-1"></h3>
+          </div>
+          <span id="detailPrice" class="text-pink-600 font-extrabold text-base shrink-0"></span>
+        </div>
+        <div class="border-t pt-2.5">
+          <p class="text-[11px] font-bold text-gray-600 mb-1">အသုံးဝင်ပုံ / အသေးစိတ်</p>
+          <div id="detailDesc" class="text-xs text-gray-600 leading-relaxed whitespace-pre-line"></div>
+        </div>
+      </div>
+      <div class="p-3 border-t bg-pink-50/40 flex gap-2 shrink-0">
+        <button type="button" id="detailAddCartBtn" class="flex-1 py-2 rounded-xl bg-pink-600 hover:bg-pink-700 text-white text-xs font-bold">+ မှာယူရန် ခြင်းထဲထည့်မည်</button>
+        <button type="button" id="closeDetailBtn2" class="px-4 py-2 rounded-xl bg-gray-200 hover:bg-gray-300 text-gray-700 text-xs font-semibold">ပိတ်မည်</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Secret Admin Login Modal -->
+  <div id="adminLoginModal" class="modal-backdrop hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xs w-full p-4 shadow-xl space-y-3">
+      <div class="flex justify-between items-center">
+        <h3 class="font-bold text-gray-800 text-sm">🔐 Admin ဝင်ရောက်ရန်</h3>
+        <button type="button" id="closeLoginBtn" class="text-gray-400 hover:text-gray-600 text-base px-1">✕</button>
+      </div>
+      <p class="text-[11px] text-gray-500">Password ရိုက်ထည့်ပါ (Default: 1234)</p>
+      <input type="password" id="adminPasswordInput" placeholder="Password" class="w-full px-3 py-2 rounded-lg border border-gray-200 focus:outline-none focus:border-pink-500 text-xs" />
+      <p id="loginErrorMsg" class="hidden text-[11px] text-red-500 font-medium">Password မှားယွင်းနေပါသည်!</p>
+      <button type="button" id="verifyLoginBtn" class="w-full py-2 rounded-xl bg-pink-600 hover:bg-pink-700 text-white text-xs font-bold">ဝင်ရောက်မည်</button>
     </div>
   </div>
 
   <!-- Admin Shop Settings Modal -->
-  <div id="shopSettingsModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 overflow-y-auto">
-    <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-xl space-y-5 my-8 max-h-[90vh] overflow-y-auto">
-      <div class="flex justify-between items-center border-b pb-3">
-        <h3 class="font-bold text-pink-700 text-base">⚙️ VI Cosmetics ဆိုင်ဆက်တင်များ</h3>
-        <button type="button" id="closeSettingsBtn" class="text-gray-400 hover:text-gray-600 text-lg px-2">✕</button>
+  <div id="shopSettingsModal" class="modal-backdrop hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-3">
+    <div class="bg-white rounded-2xl max-w-md w-full p-4 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto desc-scroll">
+      <div class="flex justify-between items-center border-b pb-2.5">
+        <h3 class="font-bold text-pink-700 text-sm">⚙️ VI Cosmetics ဆိုင်ဆက်တင်များ</h3>
+        <button type="button" id="closeSettingsBtn" class="text-gray-400 hover:text-gray-600 text-base px-1">✕</button>
       </div>
-
-      <div class="space-y-3">
-        <h4 class="text-xs font-bold uppercase tracking-wider text-gray-500">📞 ဆက်သွယ်ရန် အချက်အလက်များ</h4>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-gray-600 mb-1">ဖုန်းနံပါတ် (၁)</label>
-            <input type="text" id="setPhone1" placeholder="09xxxxxxxxx" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-gray-600 mb-1">ဖုန်းနံပါတ် (၂)</label>
-            <input type="text" id="setPhone2" placeholder="09xxxxxxxxx" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-gray-600 mb-1">Viber ဖုန်းနံပါတ်</label>
-            <input type="text" id="setViber" placeholder="+959xxxxxxxxx" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-gray-600 mb-1">Telegram Username (@ မပါဘဲ)</label>
-            <input type="text" id="setTelegram" placeholder="vicosmetics_shop" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm" />
-          </div>
+      <div class="space-y-2">
+        <h4 class="text-[11px] font-bold text-gray-500">📞 ဆက်သွယ်ရန် အချက်အလက်များ</h4>
+        <div class="grid grid-cols-2 gap-2">
+          <input type="text" id="setPhone1" placeholder="ဖုန်း (၁)" class="px-2.5 py-1.5 rounded-lg border border-gray-200 text-xs" />
+          <input type="text" id="setPhone2" placeholder="ဖုန်း (၂)" class="px-2.5 py-1.5 rounded-lg border border-gray-200 text-xs" />
+          <input type="text" id="setViber" placeholder="Viber (+959...)" class="px-2.5 py-1.5 rounded-lg border border-gray-200 text-xs" />
+          <input type="text" id="setTelegram" placeholder="Telegram (@မပါ)" class="px-2.5 py-1.5 rounded-lg border border-gray-200 text-xs" />
         </div>
       </div>
-
+      <div class="space-y-1.5 pt-2 border-t">
+        <h4 class="text-[11px] font-bold text-gray-500">🔑 Admin Password ပြောင်းရန်</h4>
+        <input type="text" id="setNewPassword" placeholder="Password အသစ် (မပြောင်းလိုပါက ချန်ထားပါ)" class="w-full px-2.5 py-1.5 rounded-lg border border-gray-200 text-xs" />
+      </div>
       <div class="space-y-2 pt-2 border-t">
-        <h4 class="text-xs font-bold uppercase tracking-wider text-gray-500">🔑 Admin Password ပြောင်းရန်</h4>
-        <input type="text" id="setNewPassword" placeholder="Password အသစ် (မပြောင်းလိုပါက ဒီအတိုင်းထားပါ)" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm" />
-      </div>
-
-      <div class="space-y-2.5 pt-2 border-t">
-        <h4 class="text-xs font-bold uppercase tracking-wider text-gray-500">🖼️ အပေါ်ပိုင်း ကြော်ငြာပုံများ စီမံရန်</h4>
-        <div class="grid grid-cols-1 gap-2 bg-pink-50/60 p-3 rounded-xl">
-          <input type="url" id="newSlideImg" placeholder="ကြော်ငြာပုံ Link (Image URL)" class="w-full px-3 py-1.5 rounded-lg border border-gray-200 text-xs bg-white" />
-          <input type="text" id="newSlideTitle" placeholder="ကြော်ငြာခေါင်းစဉ်" class="w-full px-3 py-1.5 rounded-lg border border-gray-200 text-xs bg-white" />
-          <input type="text" id="newSlideSub" placeholder="ကြော်ငြာစာသားအသေးစိတ်" class="w-full px-3 py-1.5 rounded-lg border border-gray-200 text-xs bg-white" />
-          <button type="button" id="addSlideBtn" class="py-1.5 px-3 rounded-lg bg-pink-600 text-white text-xs font-semibold hover:bg-pink-700">
-            + ကြော်ငြာအသစ် ထည့်မည်
-          </button>
+        <h4 class="text-[11px] font-bold text-gray-500">🖼️ ကြော်ငြာပုံများ စီမံရန်</h4>
+        <div class="grid grid-cols-1 gap-1.5 bg-pink-50/60 p-2.5 rounded-xl">
+          <input type="url" id="newSlideImg" placeholder="ပုံ Link (Image URL)" class="w-full px-2.5 py-1.5 rounded-lg border border-gray-200 text-xs bg-white" />
+          <input type="text" id="newSlideTitle" placeholder="ကြော်ငြာခေါင်းစဉ်" class="w-full px-2.5 py-1.5 rounded-lg border border-gray-200 text-xs bg-white" />
+          <input type="text" id="newSlideSub" placeholder="စာသားအသေးစိတ်" class="w-full px-2.5 py-1.5 rounded-lg border border-gray-200 text-xs bg-white" />
+          <button type="button" id="addSlideBtn" class="py-1.5 rounded-lg bg-pink-600 text-white text-xs font-semibold hover:bg-pink-700">+ ကြော်ငြာအသစ် ထည့်မည်</button>
         </div>
-        <div id="adminSlidesList" class="space-y-1.5 max-h-36 overflow-y-auto"></div>
+        <div id="adminSlidesList" class="space-y-1 max-h-28 overflow-y-auto"></div>
       </div>
-
-      <div class="flex justify-end gap-2 pt-3 border-t">
-        <button type="button" id="cancelSettingsBtn" class="px-4 py-2 rounded-xl bg-gray-100 text-gray-700 text-sm font-semibold">ပိတ်မည်</button>
-        <button type="button" id="saveSettingsBtn" class="px-5 py-2 rounded-xl bg-pink-600 hover:bg-pink-700 text-white text-sm font-semibold">ဆက်တင် သိမ်းဆည်းမည်</button>
+      <div class="flex justify-end gap-2 pt-2 border-t">
+        <button type="button" id="cancelSettingsBtn" class="px-3.5 py-1.5 rounded-lg bg-gray-100 text-gray-700 text-xs font-semibold">ပိတ်မည်</button>
+        <button type="button" id="saveSettingsBtn" class="px-4 py-1.5 rounded-lg bg-pink-600 hover:bg-pink-700 text-white text-xs font-bold">သိမ်းဆည်းမည်</button>
       </div>
     </div>
   </div>
 
   <!-- Shopping Cart Modal -->
-  <div id="cartModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
-      <div class="flex justify-between items-center border-b pb-3">
-        <h3 class="font-bold text-gray-800">🛍️ မှာယူမည့် ပစ္စည်းစာရင်း</h3>
-        <button type="button" id="closeCartBtn" class="text-gray-400 hover:text-gray-600 text-lg px-2">✕</button>
+  <div id="cartModal" class="modal-backdrop hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-3">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-4 shadow-xl space-y-3">
+      <div class="flex justify-between items-center border-b pb-2.5">
+        <h3 class="font-bold text-gray-800 text-sm">🛍️ မှာယူမည့် ပစ္စည်းစာရင်း</h3>
+        <button type="button" id="closeCartBtn" class="text-gray-400 hover:text-gray-600 text-base px-1">✕</button>
       </div>
-      <div id="cartItemsList" class="space-y-2.5 max-h-64 overflow-y-auto"></div>
-      <div class="border-t pt-3 flex justify-between items-center font-bold text-base">
-        <span>စုစုပေါင်း ကျသင့်ငွေ</span>
+      <div id="cartItemsList" class="space-y-2 max-h-56 overflow-y-auto desc-scroll"></div>
+      <div class="border-t pt-2.5 flex justify-between items-center font-bold text-sm">
+        <span>စုစုပေါင်း</span>
         <span id="cartTotalAmount" class="text-pink-600">0 ကျပ်</span>
       </div>
-      <div class="space-y-2">
-        <button type="button" id="copyOrderBtn" class="w-full py-2.5 rounded-xl bg-pink-600 hover:bg-pink-700 text-white text-sm font-semibold">
-          📋 အော်ဒါစာသား Copy ကူးမည် (Viber/Telegram ပို့ရန်)
-        </button>
-        <p id="copySuccessText" class="hidden text-center text-xs text-emerald-600 font-semibold">
-          ✅ အော်ဒါစာသား ကူးယူပြီးပါပြီ! Viber သို့မဟုတ် Telegram တွင် Paste လုပ်၍ ပို့နိုင်ပါသည်။
-        </p>
+      <div class="grid grid-cols-3 gap-1.5">
+        <button type="button" id="copyOrderBtn" class="py-2 rounded-xl bg-gray-800 hover:bg-gray-900 text-white text-[11px] font-bold">📋 Copy</button>
+        <button type="button" id="sendViberOrderBtn" class="py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-[11px] font-bold">💬 Viber</button>
+        <button type="button" id="sendTelegramOrderBtn" class="py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-[11px] font-bold">✈️ Telegram</button>
       </div>
+      <textarea id="orderPreviewBox" rows="3" readonly class="hidden w-full p-2 rounded-lg border bg-gray-50 text-[10px] text-gray-700"></textarea>
+      <p id="copySuccessText" class="hidden text-center text-[11px] text-emerald-600 font-semibold">✅ အော်ဒါစာသား အဆင်သင့်ဖြစ်ပါပြီ!</p>
     </div>
   </div>
 
-  <!-- Normal Script (Loads UI immediately without module blocking) -->
   <script src="app.js"></script>
 </body>
 </html>
