@@ -20,6 +20,7 @@ let isAdmin = false;
 let cart = [];
 let currentSlide = 0;
 let slideInterval = null;
+let activeDetailProductId = null;
 
 let shopSettings = {
   adminPassword: "1234",
@@ -31,61 +32,127 @@ let shopSettings = {
     {
       image: "https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=1200&q=80",
       title: "✨ VI Cosmetics မှ ကြိုဆိုပါသည်",
-      subtitle: "အရည်အသွေးစစ်မှန်သော Skincare နှင့် Makeup မျိုးစုံကို တစ်နေရာတည်းတွင် ဝယ်ယူရရှိနိုင်ပါပြီ"
+      subtitle: "Skincare နှင့် Makeup မျိုးစုံ တစ်နေရာတည်းတွင် ဝယ်ယူရရှိနိုင်ပါပြီ"
     },
     {
       image: "https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=1200&q=80",
       title: "🌸 အထူးပရိုမိုးရှင်း အစီအစဉ်",
-      subtitle: "ပစ္စည်း ၂ မျိုးနှင့်အထက် ဝယ်ယူသူတိုင်းအတွက် အထူးလက်ဆောင်များ ပါဝင်ပါသည်"
+      subtitle: "ပစ္စည်း ၂ မျိုးနှင့်အထက် ဝယ်ယူသူတိုင်းအတွက် လက်ဆောင်များ ပါဝင်ပါသည်"
     }
   ]
 };
 
-// --- Modal & Login Controls (Works immediately on any device/browser) ---
-function openLoginModal() {
-  const modal = document.getElementById("adminLoginModal");
-  const errMsg = document.getElementById("loginErrorMsg");
-  const passInput = document.getElementById("adminPasswordInput");
-  if (!modal) return;
-  errMsg.classList.add("hidden");
-  passInput.value = "";
-  modal.classList.remove("hidden");
-  setTimeout(() => passInput.focus(), 80);
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
-function closeLoginModal() {
-  document.getElementById("adminLoginModal")?.classList.add("hidden");
+function setText(id, text) {
+  const el = document.getElementById(id);
+  if (el) el.innerText = text;
+}
+
+function closeAllModals() {
+  document.querySelectorAll(".modal-backdrop").forEach(m => m.classList.add("hidden"));
+}
+
+// --- Admin Login ---
+function openLoginModal() {
+  closeAllModals();
+  document.getElementById("loginErrorMsg")?.classList.add("hidden");
+  const input = document.getElementById("adminPasswordInput");
+  if (input) input.value = "";
+  document.getElementById("adminLoginModal")?.classList.remove("hidden");
+  setTimeout(() => input?.focus(), 80);
 }
 
 function verifyAdminLogin() {
-  const passInput = document.getElementById("adminPasswordInput");
-  const errMsg = document.getElementById("loginErrorMsg");
-  const entered = (passInput?.value || "").trim();
+  const entered = (document.getElementById("adminPasswordInput")?.value || "").trim();
   const expected = String(shopSettings.adminPassword || "1234").trim();
 
   if (entered === expected) {
     isAdmin = true;
-    closeLoginModal();
+    closeAllModals();
     document.getElementById("adminControls")?.classList.remove("hidden");
-    document.getElementById("adminProductFormSection")?.classList.remove("hidden");
+    document.getElementById("floatingAddBtn")?.classList.remove("hidden");
     renderProducts();
   } else {
-    errMsg?.classList.remove("hidden");
+    document.getElementById("loginErrorMsg")?.classList.remove("hidden");
   }
 }
 
 function logoutAdmin() {
   isAdmin = false;
   document.getElementById("adminControls")?.classList.add("hidden");
-  document.getElementById("adminProductFormSection")?.classList.add("hidden");
+  document.getElementById("floatingAddBtn")?.classList.add("hidden");
   resetProductForm();
+  closeAllModals();
   renderProducts();
 }
 
+// --- Product Form Modal ---
+function openProductFormModal(isEdit = false) {
+  if (!isEdit) resetProductForm();
+  closeAllModals();
+  document.getElementById("productFormModal")?.classList.remove("hidden");
+}
+
+// --- Detail Modal ---
+function openDetailModal(id) {
+  const p = products.find(item => item.id === id);
+  if (!p) return;
+  activeDetailProductId = id;
+  closeAllModals();
+
+  const fallbackImg = "https://images.unsplash.com/photo-1571781926291-c477ebfd024b?auto=format&fit=crop&w=600&q=80";
+  const imgEl = document.getElementById("detailImg");
+  if (imgEl) {
+    imgEl.src = p.image || fallbackImg;
+    imgEl.alt = p.name || "";
+    imgEl.onerror = () => { imgEl.src = fallbackImg; };
+  }
+
+  setText("detailCat", p.category || "Cosmetics");
+  setText("detailName", p.name || "");
+  setText("detailPrice", `${Number(p.price || 0).toLocaleString()} ကျပ်`);
+  setText("detailDesc", p.description || "အရည်အသွေးကောင်း အလှကုန်ပစ္စည်း");
+
+  const addBtn = document.getElementById("detailAddCartBtn");
+  if (addBtn) {
+    const isOut = p.stock === "out_of_stock";
+    addBtn.disabled = isOut;
+    addBtn.textContent = isOut ? "ပစ္စည်းပြတ်နေပါသည်" : "+ မှာယူရန် ခြင်းထဲထည့်မည်";
+    addBtn.className = isOut
+      ? "flex-1 py-2 rounded-xl bg-gray-200 text-gray-400 text-xs font-bold cursor-not-allowed"
+      : "flex-1 py-2 rounded-xl bg-pink-600 hover:bg-pink-700 text-white text-xs font-bold";
+  }
+
+  document.getElementById("detailModal")?.classList.remove("hidden");
+}
+
+// --- UI Listeners ---
 function setupUIListeners() {
-  // Tap 3 times on Logo/Title
-  let logoTaps = 0;
-  let logoTimer = null;
+  closeAllModals();
+
+  // Backdrop click & Escape to close
+  document.querySelectorAll(".modal-backdrop").forEach(backdrop => {
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop) closeAllModals();
+    });
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeAllModals();
+    if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "a") {
+      if (!isAdmin) openLoginModal();
+    }
+  });
+
+  let logoTaps = 0, logoTimer = null;
   document.getElementById("secretLogoTrigger")?.addEventListener("click", () => {
     logoTaps++;
     clearTimeout(logoTimer);
@@ -96,9 +163,7 @@ function setupUIListeners() {
     }
   });
 
-  // Tap 2 times on Footer copyright
-  let footerTaps = 0;
-  let footerTimer = null;
+  let footerTaps = 0, footerTimer = null;
   document.getElementById("secretFooterTrigger")?.addEventListener("click", () => {
     footerTaps++;
     clearTimeout(footerTimer);
@@ -109,20 +174,35 @@ function setupUIListeners() {
     }
   });
 
-  // Shortcut: Ctrl + Shift + A
-  document.addEventListener("keydown", (e) => {
-    if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "a") {
-      if (!isAdmin) openLoginModal();
-    }
+  window.addEventListener("scroll", () => {
+    document.getElementById("scrollTopBtn")?.classList.toggle("hidden", window.scrollY < 250);
   });
 
-  document.getElementById("closeLoginBtn")?.addEventListener("click", closeLoginModal);
+  document.getElementById("scrollTopBtn")?.addEventListener("click", () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  document.getElementById("floatingAddBtn")?.addEventListener("click", () => openProductFormModal(false));
+  document.getElementById("closeProductFormBtn")?.addEventListener("click", closeAllModals);
+  document.getElementById("cancelEditBtn")?.addEventListener("click", closeAllModals);
+  document.getElementById("productForm")?.addEventListener("submit", handleProductSubmit);
+
+  document.getElementById("closeLoginBtn")?.addEventListener("click", closeAllModals);
   document.getElementById("verifyLoginBtn")?.addEventListener("click", verifyAdminLogin);
   document.getElementById("logoutAdminBtn")?.addEventListener("click", logoutAdmin);
   document.getElementById("adminPasswordInput")?.addEventListener("keydown", (e) => {
     if (e.key === "Enter") {
       e.preventDefault();
       verifyAdminLogin();
+    }
+  });
+
+  document.getElementById("closeDetailBtn")?.addEventListener("click", closeAllModals);
+  document.getElementById("closeDetailBtn2")?.addEventListener("click", closeAllModals);
+  document.getElementById("detailAddCartBtn")?.addEventListener("click", () => {
+    if (activeDetailProductId) {
+      addToCart(activeDetailProductId);
+      closeAllModals();
     }
   });
 
@@ -154,31 +234,47 @@ function setupUIListeners() {
   });
 
   document.getElementById("openSettingsBtn")?.addEventListener("click", openSettingsModal);
-  document.getElementById("closeSettingsBtn")?.addEventListener("click", closeSettingsModal);
-  document.getElementById("cancelSettingsBtn")?.addEventListener("click", closeSettingsModal);
+  document.getElementById("closeSettingsBtn")?.addEventListener("click", closeAllModals);
+  document.getElementById("cancelSettingsBtn")?.addEventListener("click", closeAllModals);
   document.getElementById("addSlideBtn")?.addEventListener("click", addPromoSlide);
   document.getElementById("saveSettingsBtn")?.addEventListener("click", saveShopSettings);
 
   document.getElementById("openCartBtn")?.addEventListener("click", () => {
+    closeAllModals();
     document.getElementById("copySuccessText")?.classList.add("hidden");
+    document.getElementById("orderPreviewBox")?.classList.add("hidden");
     updateCartUI();
     document.getElementById("cartModal")?.classList.remove("hidden");
   });
 
-  document.getElementById("closeCartBtn")?.addEventListener("click", () => {
-    document.getElementById("cartModal")?.classList.add("hidden");
-  });
+  document.getElementById("closeCartBtn")?.addEventListener("click", closeAllModals);
 
-  document.getElementById("copyOrderBtn")?.addEventListener("click", copyOrderText);
-  document.getElementById("cancelEditBtn")?.addEventListener("click", resetProductForm);
-  document.getElementById("productForm")?.addEventListener("submit", handleProductSubmit);
+  document.getElementById("copyOrderBtn")?.addEventListener("click", () => copyOrderText(null));
+  document.getElementById("sendViberOrderBtn")?.addEventListener("click", () => copyOrderText("viber"));
+  document.getElementById("sendTelegramOrderBtn")?.addEventListener("click", () => copyOrderText("telegram"));
+
+  // Event Delegation for Product Grid (never dies on re-render)
+  const grid = document.getElementById("productGrid");
+  grid?.addEventListener("click", (e) => {
+    const detailEl = e.target.closest("[data-detail-id]");
+    if (detailEl) return openDetailModal(detailEl.dataset.detailId);
+
+    const addBtn = e.target.closest("[data-add-cart]");
+    if (addBtn && !addBtn.disabled) return addToCart(addBtn.dataset.addCart);
+
+    const editBtn = e.target.closest("[data-edit-id]");
+    if (editBtn) return editProduct(editBtn.dataset.editId);
+
+    const delBtn = e.target.closest("[data-delete-id]");
+    if (delBtn) return deleteProduct(delBtn.dataset.deleteId);
+  });
 
   renderContacts();
   renderSlider();
   renderProducts();
 }
 
-// --- Connect Firebase Dynamically (Non-blocking) ---
+// --- Firebase Connection ---
 async function connectFirebase() {
   try {
     const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
@@ -189,76 +285,74 @@ async function connectFirebase() {
     db = firestore.getFirestore(app);
     SETTINGS_DOC = firestore.doc(db, "vi_cosmetics_settings", "general");
 
-    firestore.onSnapshot(SETTINGS_DOC, async (snap) => {
-      const statusEl = document.getElementById("connectionStatus");
-      if (statusEl) statusEl.innerText = "Firebase Connected ✅";
-      if (snap.exists()) {
-        shopSettings = { ...shopSettings, ...snap.data() };
-      } else {
-        try {
-          await firestore.setDoc(SETTINGS_DOC, shopSettings);
-        } catch (e) {
-          console.warn("Settings init:", e.message);
+    firestore.onSnapshot(
+      SETTINGS_DOC,
+      (snap) => {
+        setText("connectionStatus", "Connected ✅");
+        if (snap.exists()) {
+          shopSettings = { ...shopSettings, ...snap.data() };
         }
+        renderContacts();
+        renderSlider();
+        if (isAdmin) renderAdminSlidesList();
+      },
+      (err) => {
+        setText("connectionStatus", "Local Mode");
+        console.warn("Settings error:", err.message);
       }
-      renderContacts();
-      renderSlider();
-      if (isAdmin) renderAdminSlidesList();
-    }, (err) => {
-      const statusEl = document.getElementById("connectionStatus");
-      if (statusEl) statusEl.innerText = "Offline Mode";
-      console.warn("Settings snapshot error:", err.message);
-    });
+    );
 
-    firestore.onSnapshot(firestore.collection(db, PRODUCTS_COL), (snapshot) => {
-      document.getElementById("loadingState")?.classList.add("hidden");
-      products = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-      renderProducts();
-    }, (err) => {
-      const loadingEl = document.getElementById("loadingState");
-      if (loadingEl) loadingEl.innerText = "ပစ္စည်းစာရင်း မရှိသေးပါ";
-      console.warn("Products snapshot error:", err.message);
-    });
+    firestore.onSnapshot(
+      firestore.collection(db, PRODUCTS_COL),
+      (snapshot) => {
+        document.getElementById("loadingState")?.classList.add("hidden");
+        products = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderProducts();
+      },
+      (err) => {
+        document.getElementById("loadingState")?.classList.add("hidden");
+        setText("connectionStatus", "Local Mode");
+        console.warn("Products error:", err.message);
+        renderProducts();
+      }
+    );
   } catch (err) {
-    const statusEl = document.getElementById("connectionStatus");
-    if (statusEl) statusEl.innerText = "Local Preview Mode";
-    const loadingEl = document.getElementById("loadingState");
-    if (loadingEl) loadingEl.innerText = "ပစ္စည်းစာရင်း မရှိသေးပါ";
-    console.warn("Firebase connection fallback:", err);
+    setText("connectionStatus", "Offline");
+    document.getElementById("loadingState")?.classList.add("hidden");
+    renderProducts();
   }
 }
 
 // --- Product CRUD ---
 async function handleProductSubmit(e) {
   e.preventDefault();
-  const id = document.getElementById("editProductId").value;
+  const id = document.getElementById("editProductId")?.value || "";
   const itemData = {
-    name: document.getElementById("pName").value.trim(),
-    price: Number(document.getElementById("pPrice").value),
-    category: document.getElementById("pCategory").value,
-    image: document.getElementById("pImage").value.trim(),
-    stock: document.getElementById("pStock").value,
-    description: document.getElementById("pDesc").value.trim()
+    name: (document.getElementById("pName")?.value || "").trim(),
+    price: Number(document.getElementById("pPrice")?.value || 0),
+    category: document.getElementById("pCategory")?.value || "Skincare",
+    image: (document.getElementById("pImage")?.value || "").trim(),
+    stock: document.getElementById("pStock")?.value || "in_stock",
+    description: (document.getElementById("pDesc")?.value || "").trim()
   };
 
   if (db && fsOps) {
     try {
-      itemData.updatedAt = fsOps.serverTimestamp();
-      if (id) {
-        await fsOps.updateDoc(fsOps.doc(db, PRODUCTS_COL, id), itemData);
+      const payload = { ...itemData, updatedAt: fsOps.serverTimestamp() };
+      if (id && !id.startsWith("local_")) {
+        await fsOps.updateDoc(fsOps.doc(db, PRODUCTS_COL, id), payload);
       } else {
-        itemData.createdAt = fsOps.serverTimestamp();
-        await fsOps.addDoc(fsOps.collection(db, PRODUCTS_COL), itemData);
+        payload.createdAt = fsOps.serverTimestamp();
+        await fsOps.addDoc(fsOps.collection(db, PRODUCTS_COL), payload);
       }
       resetProductForm();
+      closeAllModals();
       return;
     } catch (err) {
-      alert("Database သိမ်းဆည်းမရပါ: " + err.message);
-      return;
+      alert("Firestore သိမ်းဆည်းမရပါ: " + err.message);
     }
   }
 
-  // Fallback local update if offline
   if (id) {
     const idx = products.findIndex(p => p.id === id);
     if (idx !== -1) products[idx] = { ...products[idx], ...itemData };
@@ -266,6 +360,7 @@ async function handleProductSubmit(e) {
     products.unshift({ id: "local_" + Date.now(), ...itemData });
   }
   resetProductForm();
+  closeAllModals();
   renderProducts();
 }
 
@@ -279,31 +374,31 @@ function editProduct(id) {
   document.getElementById("pImage").value = p.image || "";
   document.getElementById("pStock").value = p.stock || "in_stock";
   document.getElementById("pDesc").value = p.description || "";
-  document.getElementById("formHeading").innerText = "✏️ ပစ္စည်းအချက်အလက် ပြင်ဆင်ရန်";
-  document.getElementById("saveProductBtn").innerText = "ပြင်ဆင်မှု သိမ်းမည်";
-  document.getElementById("cancelEditBtn").classList.remove("hidden");
-  document.getElementById("adminProductFormSection").scrollIntoView({ behavior: "smooth" });
+  setText("formHeading", "✏️ ပစ္စည်းပြင်ဆင်ရန်");
+  setText("saveProductBtn", "ပြင်ဆင်မှု သိမ်းမည်");
+  openProductFormModal(true);
 }
 
 async function deleteProduct(id) {
   if (!confirm("ဒီပစ္စည်းကို ဖျက်မှာ သေချာပါသလား?")) return;
   if (db && fsOps && !id.startsWith("local_")) {
-    await fsOps.deleteDoc(fsOps.doc(db, PRODUCTS_COL, id));
-  } else {
-    products = products.filter(p => p.id !== id);
-    renderProducts();
+    try {
+      await fsOps.deleteDoc(fsOps.doc(db, PRODUCTS_COL, id));
+      return;
+    } catch (err) {
+      alert("ဖျက်မရပါ: " + err.message);
+    }
   }
+  products = products.filter(p => p.id !== id);
+  renderProducts();
 }
 
 function resetProductForm() {
   document.getElementById("productForm")?.reset();
-  const editIdEl = document.getElementById("editProductId");
-  if (editIdEl) editIdEl.value = "";
-  const headingEl = document.getElementById("formHeading");
-  if (headingEl) headingEl.innerText = "➕ ပစ္စည်းအသစ် ထည့်သွင်းရန်";
-  const saveBtn = document.getElementById("saveProductBtn");
-  if (saveBtn) saveBtn.innerText = "သိမ်းဆည်းမည်";
-  document.getElementById("cancelEditBtn")?.classList.add("hidden");
+  const editEl = document.getElementById("editProductId");
+  if (editEl) editEl.value = "";
+  setText("formHeading", "➕ ပစ္စည်းအသစ် ထည့်သွင်းရန်");
+  setText("saveProductBtn", "သိမ်းဆည်းမည်");
 }
 
 // --- Render Products ---
@@ -320,46 +415,47 @@ function renderProducts() {
     return matchCat && matchSearch;
   });
 
-  if (sort === "price_asc") filtered.sort((a, b) => a.price - b.price);
-  else if (sort === "price_desc") filtered.sort((a, b) => b.price - a.price);
+  if (sort === "price_asc") filtered.sort((a, b) => Number(a.price || 0) - Number(b.price || 0));
+  else if (sort === "price_desc") filtered.sort((a, b) => Number(b.price || 0) - Number(a.price || 0));
+
+  document.getElementById("loadingState")?.classList.add("hidden");
 
   if (filtered.length === 0) {
-    document.getElementById("loadingState")?.classList.add("hidden");
-    grid.innerHTML = `<div class="col-span-full text-center py-12 text-gray-400 text-sm bg-white rounded-2xl border border-pink-100">ပစ္စည်းစာရင်း မရှိသေးပါ။ (Logo ကို ၃ ချက်နှိပ်ပြီး Admin ဝင်ကာ ပစ္စည်းထည့်နိုင်ပါသည်)</div>`;
+    grid.innerHTML = `<div class="col-span-full text-center py-10 text-gray-400 text-xs bg-white rounded-xl border border-pink-100">ပစ္စည်းစာရင်း မရှိသေးပါ။ (Logo ကို ၃ ချက်နှိပ်ပြီး Admin ဝင်ပါ)</div>`;
     return;
   }
 
-  document.getElementById("loadingState")?.classList.add("hidden");
   const fallbackImg = "https://images.unsplash.com/photo-1571781926291-c477ebfd024b?auto=format&fit=crop&w=600&q=80";
 
   grid.innerHTML = filtered.map(p => {
     const imgUrl = p.image || fallbackImg;
     const isOut = p.stock === "out_of_stock";
+    const safeName = escapeHtml(p.name || "");
+    const safeCat = escapeHtml(p.category || "Cosmetics");
+    const safeDesc = escapeHtml(p.description || "အရည်အသွေးကောင်း အလှကုန်ပစ္စည်း");
+
     return `
-      <div class="bg-white rounded-2xl border border-pink-100 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col">
-        <div class="relative h-48 bg-pink-50">
-          <img src="${imgUrl}" alt="${p.name}" class="w-full h-full object-cover" onerror="this.src='${fallbackImg}'" />
-          <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/90 text-pink-700 shadow-xs">
-            ${p.category || "Cosmetics"}
-          </span>
-          <span class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${isOut ? 'bg-red-500 text-white' : 'bg-emerald-500 text-white'}">
-            ${isOut ? 'ပစ္စည်းကုန်' : 'Instock'}
-          </span>
+      <div class="bg-white rounded-xl border border-pink-100 overflow-hidden shadow hover:shadow-md transition flex flex-col">
+        <div class="relative h-28 sm:h-32 bg-pink-50 shrink-0 cursor-pointer" data-detail-id="${escapeHtml(p.id)}">
+          <img src="${escapeHtml(imgUrl)}" alt="${safeName}" class="w-full h-full object-cover" onerror="this.src='${fallbackImg}'" />
+          <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-semibold bg-white/90 text-pink-700">${safeCat}</span>
+          <span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-semibold ${isOut ? 'bg-red-500 text-white' : 'bg-emerald-500 text-white'}">${isOut ? 'ကုန်' : 'ရှိ'}</span>
         </div>
-        <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
+        <div class="p-2.5 flex-1 flex flex-col justify-between gap-1.5">
           <div>
-            <h3 class="font-bold text-gray-800 text-base">${p.name}</h3>
-            <p class="text-pink-600 font-extrabold text-lg mt-0.5">${Number(p.price).toLocaleString()} ကျပ်</p>
-            <p class="text-xs text-gray-500 mt-1.5 line-clamp-2">${p.description || "အရည်အသွေးကောင်း အလှကုန်ပစ္စည်း"}</p>
+            <h3 class="font-bold text-gray-800 text-xs sm:text-sm truncate">${safeName}</h3>
+            <p class="text-pink-600 font-extrabold text-xs sm:text-sm">${Number(p.price || 0).toLocaleString()} Ks</p>
+            <p class="text-[10px] text-gray-500 truncate mt-0.5">${safeDesc}</p>
+            <button type="button" data-detail-id="${escapeHtml(p.id)}" class="text-[10px] font-semibold text-pink-600 hover:underline mt-0.5">အသေးစိတ်ဖတ်ရန်</button>
           </div>
-          <div class="pt-2 space-y-2">
-            <button type="button" ${isOut ? 'disabled' : ''} data-add-cart="${p.id}" class="w-full py-2 rounded-xl text-xs font-bold transition ${isOut ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : 'bg-pink-600 hover:bg-pink-700 text-white'}">
-              ${isOut ? 'ပစ္စည်းပြတ်နေပါသည်' : '+ မှာယူရန် ခြင်းထဲထည့်မည်'}
+          <div class="space-y-1">
+            <button type="button" ${isOut ? 'disabled' : ''} data-add-cart="${escapeHtml(p.id)}" class="w-full py-1.5 rounded-lg text-[10px] font-bold ${isOut ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : 'bg-pink-600 hover:bg-pink-700 text-white'}">
+              ${isOut ? 'ပစ္စည်းပြတ်' : '+ ခြင်းထဲထည့်'}
             </button>
             ${isAdmin ? `
-              <div class="flex gap-2 pt-1">
-                <button type="button" data-edit-id="${p.id}" class="flex-1 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 text-xs font-semibold">✏️ ပြင်မည်</button>
-                <button type="button" data-delete-id="${p.id}" class="flex-1 py-1.5 rounded-lg bg-red-100 hover:bg-red-200 text-red-700 text-xs font-semibold">🗑️ ဖျက်မည်</button>
+              <div class="flex gap-1">
+                <button type="button" data-edit-id="${escapeHtml(p.id)}" class="flex-1 py-1 rounded-md bg-amber-100 hover:bg-amber-200 text-amber-800 text-[10px] font-semibold">ပြင်</button>
+                <button type="button" data-delete-id="${escapeHtml(p.id)}" class="flex-1 py-1 rounded-md bg-red-100 hover:bg-red-200 text-red-700 text-[10px] font-semibold">ဖျက်</button>
               </div>
             ` : ''}
           </div>
@@ -367,16 +463,6 @@ function renderProducts() {
       </div>
     `;
   }).join("");
-
-  grid.querySelectorAll("[data-add-cart]").forEach(btn => {
-    btn.addEventListener("click", () => addToCart(btn.dataset.addCart));
-  });
-  grid.querySelectorAll("[data-edit-id]").forEach(btn => {
-    btn.addEventListener("click", () => editProduct(btn.dataset.editId));
-  });
-  grid.querySelectorAll("[data-delete-id]").forEach(btn => {
-    btn.addEventListener("click", () => deleteProduct(btn.dataset.deleteId));
-  });
 }
 
 // --- Slider ---
@@ -390,16 +476,16 @@ function renderSlider() {
 
   container.innerHTML = slides.map((s, idx) => `
     <div class="absolute inset-0 transition-opacity duration-700 ${idx === currentSlide ? 'opacity-100' : 'opacity-0 pointer-events-none'}">
-      <img src="${s.image}" class="w-full h-full object-cover opacity-45" />
-      <div class="absolute inset-0 bg-gradient-to-r from-black/70 via-black/40 to-transparent flex flex-col justify-center px-8 sm:px-14">
-        <h2 class="text-lg sm:text-2xl font-extrabold text-white max-w-xl">${s.title || ''}</h2>
-        <p class="text-xs sm:text-sm text-pink-100 mt-1.5 max-w-lg">${s.subtitle || ''}</p>
+      <img src="${escapeHtml(s.image || '')}" class="w-full h-full object-cover opacity-45" />
+      <div class="absolute inset-0 bg-gradient-to-r from-black/70 via-black/40 to-transparent flex flex-col justify-center px-6 sm:px-10">
+        <h2 class="text-sm sm:text-xl font-extrabold text-white max-w-lg leading-snug">${escapeHtml(s.title || '')}</h2>
+        <p class="text-[10px] sm:text-xs text-pink-100 mt-1 max-w-md line-clamp-2">${escapeHtml(s.subtitle || '')}</p>
       </div>
     </div>
   `).join("");
 
   dots.innerHTML = slides.map((_, idx) => `
-    <button type="button" data-slide-idx="${idx}" class="w-2 h-2 rounded-full transition ${idx === currentSlide ? 'bg-white w-5' : 'bg-white/50'}"></button>
+    <button type="button" data-slide-idx="${idx}" class="h-1.5 rounded-full transition ${idx === currentSlide ? 'bg-white w-4' : 'bg-white/50 w-1.5'}"></button>
   `).join("");
 
   dots.querySelectorAll("[data-slide-idx]").forEach(dot => {
@@ -417,29 +503,38 @@ function renderSlider() {
 }
 
 // --- Contacts ---
-function renderContacts() {
-  const box = document.getElementById("contactButtons");
-  if (!box) return;
+function buildContactHtml(compact = false) {
+  const pad = compact ? "px-2 py-1 text-[10px] shrink-0" : "px-2.5 py-1.5 text-[11px]";
   let html = "";
   if (shopSettings.phone1) {
-    html += `<a href="tel:${shopSettings.phone1}" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold border border-emerald-200">📞 ${shopSettings.phone1}</a>`;
+    const p1 = escapeHtml(shopSettings.phone1);
+    html += `<a href="tel:${p1}" class="${pad} rounded-lg bg-emerald-50 text-emerald-700 font-bold border border-emerald-200">📞 ${p1}</a>`;
   }
   if (shopSettings.phone2) {
-    html += `<a href="tel:${shopSettings.phone2}" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold border border-emerald-200">📞 ${shopSettings.phone2}</a>`;
+    const p2 = escapeHtml(shopSettings.phone2);
+    html += `<a href="tel:${p2}" class="${pad} rounded-lg bg-emerald-50 text-emerald-700 font-bold border border-emerald-200">📞 ${p2}</a>`;
   }
   if (shopSettings.viber) {
-    const cleanViber = shopSettings.viber.replace(/[^0-9+]/g, "");
-    html += `<a href="viber://chat?number=${encodeURIComponent(cleanViber)}" class="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold">💬 Viber (${shopSettings.viber})</a>`;
+    const cleanViber = String(shopSettings.viber).replace(/[^0-9+]/g, "");
+    html += `<a href="viber://chat?number=${encodeURIComponent(cleanViber)}" class="${pad} rounded-lg bg-purple-600 text-white font-bold">💬 Viber</a>`;
   }
   if (shopSettings.telegram) {
-    const tgUser = shopSettings.telegram.replace("@", "");
-    html += `<a href="https://t.me/${tgUser}" target="_blank" class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold">✈️ Telegram (@${tgUser})</a>`;
+    const tgUser = String(shopSettings.telegram).replace(/^@/, "");
+    html += `<a href="https://t.me/${encodeURIComponent(tgUser)}" target="_blank" class="${pad} rounded-lg bg-sky-500 text-white font-bold">✈️ Telegram</a>`;
   }
-  box.innerHTML = html;
+  return html;
+}
+
+function renderContacts() {
+  const topBox = document.getElementById("topContactButtons");
+  const footBox = document.getElementById("contactButtons");
+  if (topBox) topBox.innerHTML = buildContactHtml(true);
+  if (footBox) footBox.innerHTML = buildContactHtml(false);
 }
 
 // --- Settings Modal ---
 function openSettingsModal() {
+  closeAllModals();
   document.getElementById("setPhone1").value = shopSettings.phone1 || "";
   document.getElementById("setPhone2").value = shopSettings.phone2 || "";
   document.getElementById("setViber").value = shopSettings.viber || "";
@@ -449,18 +544,14 @@ function openSettingsModal() {
   document.getElementById("shopSettingsModal")?.classList.remove("hidden");
 }
 
-function closeSettingsModal() {
-  document.getElementById("shopSettingsModal")?.classList.add("hidden");
-}
-
 function renderAdminSlidesList() {
   const list = document.getElementById("adminSlidesList");
   if (!list) return;
   const slides = shopSettings.slides || [];
   list.innerHTML = slides.map((s, idx) => `
-    <div class="flex items-center justify-between bg-gray-50 px-3 py-1.5 rounded-lg border text-xs">
-      <span class="truncate max-w-[240px] font-medium">${s.title || 'ကြော်ငြာ ' + (idx + 1)}</span>
-      <button type="button" data-remove-slide="${idx}" class="text-red-500 hover:text-red-700 font-bold">ဖျက်မည်</button>
+    <div class="flex items-center justify-between bg-gray-50 px-2.5 py-1 rounded-lg border text-[11px]">
+      <span class="truncate max-w-[200px] font-medium">${escapeHtml(s.title || 'ကြော်ငြာ ' + (idx + 1))}</span>
+      <button type="button" data-remove-slide="${idx}" class="text-red-500 font-bold">ဖျက်</button>
     </div>
   `).join("");
 
@@ -473,9 +564,9 @@ function renderAdminSlidesList() {
 }
 
 function addPromoSlide() {
-  const image = document.getElementById("newSlideImg").value.trim();
-  const title = document.getElementById("newSlideTitle").value.trim();
-  const subtitle = document.getElementById("newSlideSub").value.trim();
+  const image = (document.getElementById("newSlideImg")?.value || "").trim();
+  const title = (document.getElementById("newSlideTitle")?.value || "").trim();
+  const subtitle = (document.getElementById("newSlideSub")?.value || "").trim();
   if (!image || !title) {
     alert("ပုံ Link နှင့် ကြော်ငြာခေါင်းစဉ် ထည့်သွင်းပါ");
     return;
@@ -488,13 +579,13 @@ function addPromoSlide() {
 }
 
 async function saveShopSettings() {
-  const newPass = document.getElementById("setNewPassword").value.trim();
+  const newPass = (document.getElementById("setNewPassword")?.value || "").trim();
   const updated = {
     ...shopSettings,
-    phone1: document.getElementById("setPhone1").value.trim(),
-    phone2: document.getElementById("setPhone2").value.trim(),
-    viber: document.getElementById("setViber").value.trim(),
-    telegram: document.getElementById("setTelegram").value.trim(),
+    phone1: (document.getElementById("setPhone1")?.value || "").trim(),
+    phone2: (document.getElementById("setPhone2")?.value || "").trim(),
+    viber: (document.getElementById("setViber")?.value || "").trim(),
+    telegram: (document.getElementById("setTelegram")?.value || "").trim(),
     adminPassword: newPass ? newPass : shopSettings.adminPassword
   };
   shopSettings = updated;
@@ -502,13 +593,11 @@ async function saveShopSettings() {
   renderSlider();
 
   if (db && fsOps && SETTINGS_DOC) {
-    try {
-      await fsOps.setDoc(SETTINGS_DOC, updated);
-    } catch (e) {
-      alert("Firestore တွင် သိမ်းဆည်းရာတွင် သတိပြုရန်: " + e.message);
+    try { await fsOps.setDoc(SETTINGS_DOC, updated); } catch (e) {
+      alert("Firestore သိမ်းဆည်းမရပါ: " + e.message);
     }
   }
-  closeSettingsModal();
+  closeAllModals();
   alert("ဆိုင်ဆက်တင်များ သိမ်းဆည်းပြီးပါပြီ!");
 }
 
@@ -518,7 +607,7 @@ function addToCart(id) {
   if (!p) return;
   const existing = cart.find(c => c.id === id);
   if (existing) existing.qty += 1;
-  else cart.push({ id: p.id, name: p.name, price: Number(p.price), qty: 1 });
+  else cart.push({ id: p.id, name: p.name, price: Number(p.price || 0), qty: 1 });
   updateCartUI();
 }
 
@@ -533,46 +622,60 @@ function changeCartQty(id, delta) {
 function updateCartUI() {
   const totalQty = cart.reduce((sum, item) => sum + item.qty, 0);
   const totalAmount = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
-  document.getElementById("cartCountBadge").innerText = totalQty;
-  document.getElementById("cartTotalAmount").innerText = totalAmount.toLocaleString() + " ကျပ်";
+  setText("cartCountBadge", String(totalQty));
+  setText("cartTotalAmount", totalAmount.toLocaleString() + " ကျပ်");
 
   const list = document.getElementById("cartItemsList");
   if (!list) return;
   if (cart.length === 0) {
-    list.innerHTML = `<p class="text-center text-xs text-gray-400 py-6">ခြင်းတောင်းထဲတွင် ပစ္စည်းမရှိသေးပါ။</p>`;
+    list.innerHTML = `<p class="text-center text-xs text-gray-400 py-4">ခြင်းတောင်းထဲတွင် ပစ္စည်းမရှိသေးပါ။</p>`;
     return;
   }
   list.innerHTML = cart.map(item => `
-    <div class="flex items-center justify-between bg-pink-50/50 p-2.5 rounded-xl border border-pink-100 text-xs">
-      <div>
-        <p class="font-bold text-gray-800">${item.name}</p>
-        <p class="text-pink-600 font-semibold">${(item.price * item.qty).toLocaleString()} ကျပ်</p>
+    <div class="flex items-center justify-between bg-pink-50/50 p-2 rounded-lg border border-pink-100 text-xs">
+      <div class="min-w-0 pr-2">
+        <p class="font-bold text-gray-800 truncate">${escapeHtml(item.name)}</p>
+        <p class="text-pink-600 font-semibold">${(item.price * item.qty).toLocaleString()} Ks</p>
       </div>
-      <div class="flex items-center gap-2">
-        <button type="button" data-qty-minus="${item.id}" class="w-6 h-6 rounded-lg bg-white border font-bold">-</button>
-        <span class="font-bold">${item.qty}</span>
-        <button type="button" data-qty-plus="${item.id}" class="w-6 h-6 rounded-lg bg-white border font-bold">+</button>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" data-qty-minus="${escapeHtml(item.id)}" class="w-6 h-6 rounded bg-white border font-bold">-</button>
+        <span class="font-bold w-4 text-center">${item.qty}</span>
+        <button type="button" data-qty-plus="${escapeHtml(item.id)}" class="w-6 h-6 rounded bg-white border font-bold">+</button>
       </div>
     </div>
   `).join("");
 
-  list.querySelectorAll("[data-qty-minus]").forEach(btn => {
-    btn.addEventListener("click", () => changeCartQty(btn.dataset.qtyMinus, -1));
-  });
-  list.querySelectorAll("[data-qty-plus]").forEach(btn => {
-    btn.addEventListener("click", () => changeCartQty(btn.dataset.qtyPlus, 1));
-  });
+  list.querySelectorAll("[data-qty-minus]").forEach(btn => btn.addEventListener("click", () => changeCartQty(btn.dataset.qtyMinus, -1)));
+  list.querySelectorAll("[data-qty-plus]").forEach(btn => btn.addEventListener("click", () => changeCartQty(btn.dataset.qtyPlus, 1)));
 }
 
-function copyOrderText() {
+function copyOrderText(targetApp = null) {
   if (cart.length === 0) return;
   const lines = cart.map((c, i) => `${i + 1}. ${c.name} x ${c.qty} = ${(c.price * c.qty).toLocaleString()} ကျပ်`);
   const total = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
   const msg = `🛍️ VI Cosmetics မှ အော်ဒါမှာယူလိုပါသည်:\n\n${lines.join("\n")}\n\nစုစုပေါင်း: ${total.toLocaleString()} ကျပ်`;
-  navigator.clipboard.writeText(msg);
+
+  const preview = document.getElementById("orderPreviewBox");
+  if (preview) {
+    preview.value = msg;
+    preview.classList.remove("hidden");
+  }
+
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(msg).catch(() => {});
+  }
   document.getElementById("copySuccessText")?.classList.remove("hidden");
+
+  if (targetApp === "viber" && shopSettings.viber) {
+    const cleanViber = String(shopSettings.viber).replace(/[^0-9+]/g, "");
+    window.location.href = `viber://chat?number=${encodeURIComponent(cleanViber)}`;
+  } else if (targetApp === "telegram" && shopSettings.telegram) {
+    const tgUser = String(shopSettings.telegram).replace(/^@/, "");
+    window.open(`https://t.me/${encodeURIComponent(tgUser)}`, "_blank");
+  }
 }
 
-// Initialize immediately
-setupUIListeners();
-connectFirebase();
+document.addEventListener("DOMContentLoaded", () => {
+  setupUIListeners();
+  connectFirebase();
+});
