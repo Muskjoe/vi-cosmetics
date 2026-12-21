@@ -421,7 +421,7 @@ function renderProducts() {
   document.getElementById("loadingState")?.classList.add("hidden");
 
   if (filtered.length === 0) {
-    grid.innerHTML = `<div class="col-span-full text-center py-10 text-gray-400 text-xs bg-white rounded-xl border border-pink-100">ပစ္စည်းစာရင်း မရှိသေးပါ။ (Logo ကို ၃ ချက်နှိပ်ပြီး Admin ဝင်ပါ)</div>`;
+    grid.innerHTML = `<div class="col-span-full text-center py-10 text-gray-400 text-xs bg-white rounded-xl border border-pink-100">ပစ္စည်းစာရင်း မရှိသေးပါ။ websiteကိုRefreshပြန်ပေးပါ</div>`;
     return;
   }
 
