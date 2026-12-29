@@ -421,7 +421,7 @@ function renderProducts() {
   document.getElementById("loadingState")?.classList.add("hidden");
 
   if (filtered.length === 0) {
-    grid.innerHTML = `<div class="col-span-full text-center py-10 text-gray-400 text-xs bg-white rounded-xl border border-pink-100">ပစ္စည်းစာရင်း မရှိသေးပါ။ websiteကိုRefreshပြန်ပေးပါ</div>`;
+    grid.innerHTML = `<div class="col-span-full text-center py-10 text-gray-400 text-xs bg-white rounded-xl border border-pink-100">ပစ္စည်းစာရင်း မရှိသေးပါ။ (Logo ကို ၃ ချက်နှိပ်ပြီး Admin ဝင်ပါ)</div>`;
     return;
   }
 
@@ -436,7 +436,7 @@ function renderProducts() {
 
     return `
       <div class="bg-white rounded-xl border border-pink-100 overflow-hidden shadow hover:shadow-md transition flex flex-col">
-      <div class="relative h-40 sm:h-48 bg-white shrink-0 cursor-pointer p-2" data-detail-id="${escapeHtml(p.id)}">
+        <div class="relative h-40 sm:h-48 bg-white shrink-0 cursor-pointer p-2" data-detail-id="${escapeHtml(p.id)}">
   <img src="${escapeHtml(imgUrl)}" alt="${safeName}" class="w-full h-full object-contain" onerror="this.src='${fallbackImg}'" />
           <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-semibold bg-white/90 text-pink-700">${safeCat}</span>
           <span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-semibold ${isOut ? 'bg-red-500 text-white' : 'bg-emerald-500 text-white'}">${isOut ? 'ကုန်' : 'ရှိ'}</span>
