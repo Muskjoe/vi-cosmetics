@@ -436,8 +436,8 @@ function renderProducts() {
 
     return `
       <div class="bg-white rounded-xl border border-pink-100 overflow-hidden shadow hover:shadow-md transition flex flex-col">
-        <div class="relative h-28 sm:h-32 bg-pink-50 shrink-0 cursor-pointer" data-detail-id="${escapeHtml(p.id)}">
-          <img src="${escapeHtml(imgUrl)}" alt="${safeName}" class="w-full h-full object-cover" onerror="this.src='${fallbackImg}'" />
+      <div class="relative h-40 sm:h-48 bg-white shrink-0 cursor-pointer p-2" data-detail-id="${escapeHtml(p.id)}">
+  <img src="${escapeHtml(imgUrl)}" alt="${safeName}" class="w-full h-full object-contain" onerror="this.src='${fallbackImg}'" />
           <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-semibold bg-white/90 text-pink-700">${safeCat}</span>
           <span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-semibold ${isOut ? 'bg-red-500 text-white' : 'bg-emerald-500 text-white'}">${isOut ? 'ကုန်' : 'ရှိ'}</span>
         </div>
