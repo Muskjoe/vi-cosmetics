@@ -289,9 +289,17 @@ async function connectFirebase() {
       SETTINGS_DOC,
       (snap) => {
         setText("connectionStatus", "Connected ✅");
-        if (snap.exists()) {
-          shopSettings = { ...shopSettings, ...snap.data() };
+                if (snap.exists()) {
+          const data = snap.data() || {};
+          shopSettings = {
+            ...shopSettings,
+            ...data,
+            slides: Array.isArray(data.slides) && data.slides.length > 0
+              ? data.slides
+              : shopSettings.slides
+          };
         }
+
         renderContacts();
         renderSlider();
         if (isAdmin) renderAdminSlidesList();
@@ -421,7 +429,7 @@ function renderProducts() {
   document.getElementById("loadingState")?.classList.add("hidden");
 
   if (filtered.length === 0) {
-    grid.innerHTML = `<div class="col-span-full text-center py-10 text-gray-400 text-xs bg-white rounded-xl border border-pink-100">ပစ္စည်းစာရင်း မရှိသေးပါ။ browser ကိုRefreshပြန်လုပ်ပေးပါခင်ဗျာ</div>`;
+    grid.innerHTML = `<div class="col-span-full text-center py-10 text-gray-400 text-xs bg-white rounded-xl border border-pink-100">ပစ္စည်းစာရင်း မရှိသေးပါ။browser ကိုRefreshပြန်လုပ်ပေးပါခင်ဗျာ</div>`;
     return;
   }
 
@@ -466,41 +474,89 @@ function renderProducts() {
 }
 
 // --- Slider ---
-function renderSlider() {
-  const slides = shopSettings.slides || [];
+ function renderSlider() {
+  const slides = Array.isArray(shopSettings.slides) ? shopSettings.slides : [];
   const container = document.getElementById("sliderContainer");
   const dots = document.getElementById("sliderDots");
-  if (!container || !dots || slides.length === 0) return;
+  if (!container || !dots) return;
 
-  if (currentSlide >= slides.length) currentSlide = 0;
+  clearInterval(slideInterval);
+  slideInterval = null;
 
-  container.innerHTML = slides.map((s, idx) => `
-    <div class="absolute inset-0 transition-opacity duration-700 ${idx === currentSlide ? 'opacity-100' : 'opacity-0 pointer-events-none'}">
-      <img src="${escapeHtml(s.image || '')}" class="w-full h-full object-cover opacity-45" />
-      <div class="absolute inset-0 bg-gradient-to-r from-black/70 via-black/40 to-transparent flex flex-col justify-center px-6 sm:px-10">
-        <h2 class="text-sm sm:text-xl font-extrabold text-white max-w-lg leading-snug">${escapeHtml(s.title || '')}</h2>
-        <p class="text-[10px] sm:text-xs text-pink-100 mt-1 max-w-md line-clamp-2">${escapeHtml(s.subtitle || '')}</p>
+  if (slides.length === 0) {
+    container.innerHTML = `<div class="h-full flex items-center justify-center text-xs text-pink-100">ကြော်ငြာမရှိသေးပါ</div>`;
+    dots.innerHTML = "";
+    return;
+  }
+
+  if (currentSlide < 0 || currentSlide >= slides.length) currentSlide = 0;
+
+  container.innerHTML = slides.map((s, idx) => {
+    const active = idx === currentSlide;
+    const imgSrc = escapeHtml(s.image || "");
+    return `
+      <div class="absolute inset-0 transition-opacity duration-500 ${active ? "opacity-100 z-0" : "opacity-0 pointer-events-none -z-10"}">
+        ${imgSrc ? `<img src="${imgSrc}" alt="" class="w-full h-full object-cover opacity-45" onerror="this.style.display='none'" />` : ""}
+                 <div class="absolute inset-0 bg-gradient-to-r from-black/75 via-black/45 to-transparent flex flex-col justify-center px-8 sm:px-12 py-2">
+          <h2 class="text-xs sm:text-xl font-extrabold text-white max-w-lg leading-snug break-words">${escapeHtml(s.title || "")}</h2>
+          <div class="desc-scroll text-[10px] sm:text-xs text-pink-100 mt-1 max-w-md max-h-14 sm:max-h-20 overflow-y-auto pr-1 leading-relaxed whitespace-pre-line">${escapeHtml(s.subtitle || "")}</div>
+        </div>
+
       </div>
-    </div>
-  `).join("");
+    `;
+  }).join("");
 
   dots.innerHTML = slides.map((_, idx) => `
-    <button type="button" data-slide-idx="${idx}" class="h-1.5 rounded-full transition ${idx === currentSlide ? 'bg-white w-4' : 'bg-white/50 w-1.5'}"></button>
+    <button type="button" data-slide-idx="${idx}" aria-label="Slide ${idx + 1}" class="h-1.5 rounded-full transition ${idx === currentSlide ? "bg-white w-4" : "bg-white/50 w-1.5"}"></button>
   `).join("");
 
   dots.querySelectorAll("[data-slide-idx]").forEach(dot => {
-    dot.addEventListener("click", () => {
+    dot.addEventListener("click", (e) => {
+      e.stopPropagation();
       currentSlide = Number(dot.dataset.slideIdx);
       renderSlider();
     });
   });
 
-  clearInterval(slideInterval);
-  slideInterval = setInterval(() => {
-    currentSlide = (currentSlide + 1) % slides.length;
-    renderSlider();
-  }, 4000);
+   const sliderSection = container.closest("section") || container;
+  if (!sliderSection.dataset.pauseBound) {
+    sliderSection.dataset.pauseBound = "1";
+    sliderSection.addEventListener("pointerenter", () => {
+      window._sliderPaused = true;
+      clearInterval(slideInterval);
+      slideInterval = null;
+    });
+    sliderSection.addEventListener("pointerleave", () => {
+      window._sliderPaused = false;
+      startSlideTimer();
+    });
+    sliderSection.addEventListener("touchstart", () => {
+      window._sliderPaused = true;
+      clearInterval(slideInterval);
+      slideInterval = null;
+    }, { passive: true });
+    sliderSection.addEventListener("touchend", () => {
+      clearTimeout(window._slideResumeTimer);
+      window._slideResumeTimer = setTimeout(() => {
+        window._sliderPaused = false;
+        startSlideTimer();
+      }, 6000);
+    }, { passive: true });
+  }
+
+  function startSlideTimer() {
+    clearInterval(slideInterval);
+    slideInterval = null;
+    if (window._sliderPaused || slides.length <= 1) return;
+    slideInterval = setInterval(() => {
+      currentSlide = (currentSlide + 1) % slides.length;
+      renderSlider();
+    }, 5000);
+  }
+
+  startSlideTimer();
 }
+
 
 // --- Contacts ---
 function buildContactHtml(compact = false) {
